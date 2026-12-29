@@ -10,23 +10,8 @@ jobs:
         with: { distribution: temurin, java-version: 17 }
       - uses: gradle/actions/setup-gradle@v4
         with: { gradle-version: 8.9 }
-      - name: Build tinyasr and copy models
-        run: |
-          git lfs install
-          git clone --depth 1 https://github.com/dkaraush/tinyasr.git engine
-          rustup update stable && rustup default stable
-          rustup target add aarch64-linux-android
-          (cd engine && cargo build --release --features c-api --target aarch64-linux-android)
-          cp engine/target/aarch64-linux-android/release/libtinyasr.a engine/include/*.h app/src/main/cpp/
-          mkdir -p app/src/main/assets
-          ls -l engine/models
-          put() { for f in "$@"; do if [ -f "engine/models/$f" ]; then gunzip -c "engine/models/$f" > "app/src/main/assets/$OUT"; return; fi; done; echo "model not found: $*"; exit 1; }
-          OUT=fa.tzf put fa.tzf.gz en-fa.tzf.gz
-          OUT=en.tzf put en-ru-uk.tzf.gz en.tzf.gz
-          OUT=ar.tzf put ar.tzf.gz
-          OUT=vad.onnx put silero_vad.onnx.gz
-          OUT=lid.bin put tinylid.bin.gz
-      - run: gradle assembleDebug
+      - run: bash build.sh
+        timeout-minutes: 15
       - uses: actions/upload-artifact@v4
         with: { name: apk, path: app/build/outputs/apk/debug/app-debug.apk }
-#aa
+
